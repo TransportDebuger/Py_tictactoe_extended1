@@ -1,0 +1,149 @@
+tags:
+  - Game
+
+summary: Сделать ход в игре
+
+description: |
+  Обрабатывает ход игрока (X) и возвращает ответный ход компьютера (O).
+  
+  **Легенда значений клеток:**
+  - `0` — пустая клетка
+  - `1` — крестик (X) — ход игрока
+  - `2` — нолик (O) — ход компьютера
+  
+  **Алгоритм:**
+  Компьютер использует алгоритм Minimax для выбора оптимального хода.
+  
+  **Валидация:**
+  - Игрок должен сделать ровно один ход
+  - Нельзя изменять уже занятые клетки
+  - Нельзя ходить после завершения игры
+
+parameters:
+  - name: game_id
+    in: path
+    type: string
+    format: uuid
+    required: true
+    description: UUID игры, полученный при создании через POST /game
+    
+  - name: body
+    in: body
+    required: true
+    description: Текущее состояние игры после хода игрока
+    schema:
+      type: object
+      required:
+        - game_id
+        - board
+      properties:
+        game_id:
+          type: string
+          format: uuid
+          description: UUID игры (должен совпадать с параметром пути)
+          example: fa1ff261-3aa7-40d1-a7b5-37541e6eeb98
+        board:
+          type: object
+          required:
+            - state
+          properties:
+            state:
+              type: array
+              description: Матрица 3x3 представляющая игровое поле
+              items:
+                type: array
+                items:
+                  type: integer
+                  enum: [0, 1, 2]
+                  description: 0=пусто, 1=X, 2=O
+                minItems: 3
+                maxItems: 3
+              minItems: 3
+              maxItems: 3
+              example:
+                - [1, 0, 0]
+                - [0, 0, 0]
+                - [0, 0, 0]
+
+responses:
+  200:
+    description: Ход успешно выполнен, возвращено обновлённое состояние
+    schema:
+      type: object
+      properties:
+        game_id:
+          type: string
+          format: uuid
+          description: UUID игры
+        board:
+          type: object
+          properties:
+            state:
+              type: array
+              description: Обновлённое состояние доски после хода компьютера
+              items:
+                type: array
+                items:
+                  type: integer
+                  enum: [0, 1, 2]
+        game_over:
+          type: boolean
+          description: Флаг завершения игры
+        winner:
+          type: integer
+          enum: [0, 1, 2]
+          description: |
+            Победитель игры:
+            - `0` — нет победителя (игра продолжается или ничья)
+            - `1` — победил игрок (X)
+            - `2` — победил компьютер (O)
+    examples:
+      application/json:
+        game_id: fa1ff261-3aa7-40d1-a7b5-37541e6eeb98
+        board:
+          state:
+            - [1, 0, 2]
+            - [0, 0, 0]
+            - [0, 0, 0]
+        game_over: false
+        winner: 0
+
+  400:
+    description: Некорректный запрос или невалидный ход
+    schema:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Описание ошибки
+          enum:
+            - No data provided
+            - Game ID mismatch
+            - Invalid move
+            - Game is already over
+    examples:
+      Invalid move:
+        error: Invalid move
+      Game ID mismatch:
+        error: Game ID mismatch
+
+  404:
+    description: Игра с указанным UUID не найдена
+    schema:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Game not found
+    examples:
+      application/json:
+        error: Game not found
+
+  500:
+    description: Внутренняя ошибка сервера
+    schema:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Описание ошибки

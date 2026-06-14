@@ -1,0 +1,60 @@
+name: tictactoe
+
+services:
+  db: # сервис базы данных
+    image: postgres:18.3-alpine
+    container_name: tic_tac_toe_db
+    env_file: .env # подключим файл с переменными окружения, пригодится
+    environment:
+      DB_NAME: ${POSTGRES_DB} # создадим синоним переменной окружения для приложения
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB:-postgres} || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
+    networks:
+      - tictactoe-net
+
+  web-app: # сервис веб-приложения
+    container_name: tic-tac-toe-app
+    build:
+      context: ./application
+      dockerfile: Dockerfile
+    image: tic-dev-env
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=${POSTGRES_DB}
+      - DB_USER=${DB_USER}
+      - DB_PASS=${DB_PASS}
+    env_file:
+      - .env
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./wait-for-db.py:/opt/tic-app/wait-for-db.py
+      - ./main.py:/opt/tic-app/main.py
+      - ./datasource:/opt/tic-app/datasource
+      - ./di:/opt/tic-app/di
+      - ./domain:/opt/tic-app/domain
+      - ./web:/opt/tic-app/web
+      - ./templates:/opt/tic-app/templates
+    restart: unless-stopped
+    networks:
+      - tictactoe-net
+
+# В данном конкретном проекте не обязательно прописываьт сеть,
+# но если делать задел под прод и масштабируемость, то лучшая практика
+# сразу ее писать. Немножко практики Infrstructure as Code (IaC)
+networks:
+  tictactoe-net:
+    driver: bridge

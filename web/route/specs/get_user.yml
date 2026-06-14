@@ -1,0 +1,50 @@
+get:
+  tags:
+    - User
+  summary: Get user by ID
+  description: Retrieves information about a specific user by their UUID.
+  parameters:
+    - name: user_id
+      in: path
+      required: true
+      type: string
+      format: uuid
+      description: The UUID of the user to retrieve.
+      example: "u1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+  responses:
+    200:
+      description: User found
+      schema:
+        type: object
+        properties:
+          user_id:
+            type: string
+            format: uuid
+            example: "u1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+          login:
+            type: string
+            example: "john_doe"
+    400:
+      description: Invalid user ID format
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Invalid user ID format"
+    404:
+      description: User not found
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "User not found"
+    500:
+      description: Internal server error
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Internal server error"

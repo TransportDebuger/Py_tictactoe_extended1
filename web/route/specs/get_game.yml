@@ -1,0 +1,62 @@
+get:
+  tags:
+    - Game
+  summary: Get game state
+  description: Retrieves the current state of a specific game by its ID.
+  parameters:
+    - name: game_id
+      in: path
+      required: true
+      type: string
+      format: uuid
+      description: The UUID of the game to retrieve.
+      example: "a1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+  responses:
+    200:
+      description: The current state of the game
+      schema:
+        type: object
+        properties:
+          game_id:
+            type: string
+            format: uuid
+            example: "a1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+          board:
+            type: array
+            items:
+              type: array
+              items:
+                type: integer
+                example: 1
+            example: [[1,0,2],[0,1,0],[2,0,0]]
+          player1_id:
+            type: string
+            format: uuid
+            example: "p1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+          player2_id:
+            type: string
+            format: uuid
+            example: "p2b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+          current_turn:
+            type: string
+            format: uuid
+            example: "p2b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+          status:
+            type: string
+            example: "player_turn"
+    404:
+      description: Game not found
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Game not found"
+    500:
+      description: Internal server error
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Internal server error"

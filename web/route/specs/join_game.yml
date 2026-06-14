@@ -1,0 +1,53 @@
+post:
+  tags:
+    - Game
+  summary: Join an existing game
+  description: Allows a user to join a game that is in the waiting state. After joining, the game status changes to 'player_turn'.
+  parameters:
+    - name: game_id
+      in: path
+      required: true
+      type: string
+      format: uuid
+      description: The UUID of the game to join.
+      example: "a1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+  responses:
+    200:
+      description: Successfully joined the game
+      schema:
+        type: object
+        properties:
+          game_id:
+            type: string
+            format: uuid
+            example: "a1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+          message:
+            type: string
+            example: "Successfully joined the game"
+          status:
+            type: string
+            example: "player_turn"
+    400:
+      description: Bad request - Game not in waiting state, user cannot join their own game
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Game is not in waiting state"
+    404:
+      description: Game not found
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Game not found"
+    500:
+      description: Internal server error
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Internal server error"

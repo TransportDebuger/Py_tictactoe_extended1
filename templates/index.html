@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Крестики-Нолики: Мультиплеер</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 800px;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: 600px;
+        }
+        header {
+            background: #4a5568;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+        }
+        header p {
+            opacity: 0.8;
+            font-size: 1rem;
+        }
+        .content {
+            padding: 30px;
+        }
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .screen.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2d3748;
+        }
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: block;
+            width: 100%;
+        }
+        .btn-primary {
+            background: #4299e1;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #3182ce;
+        }
+        .btn-secondary {
+            background: #ed8936;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #dd6b20;
+        }
+        .btn-back {
+            background: #718096;
+            color: white;
+            margin-top: 20px;
+        }
+        .btn-back:hover {
+            background: #4a5568;
+        }
+        .btn-link {
+            background: none;
+            border: none;
+            color: #4299e1;
+            cursor: pointer;
+            font-size: 1rem;
+            text-decoration: underline;
+            padding: 0;
+            display: inline-block;
+        }
+        .btn-link:hover {
+            color: #3182ce;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #4299e1;
+        }
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+        .form-group select:focus {
+            outline: none;
+            border-color: #4299e1;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 30px 0;
+            aspect-ratio: 1;
+            justify-content: center;
+        }
+        .cell {
+            width: 100px;
+            height: 100px;
+            border: 2px solid #e2e8f0;
+            font-size: 3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background-color: white;
+            user-select: none;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+        }
+        .cell:hover:not(.filled) {
+            background-color: #f7fafc;
+            transform: scale(1.05);
+        }
+        .cell.filled {
+            cursor: not-allowed;
+        }
+        .cell.x {
+            color: #e53e3e;
+        }
+        .cell.o {
+            color: #3182ce;
+        }
+        .status {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 20px 0;
+            min-height: 40px;
+        }
+        .status.your-turn {
+            color: #38a169;
+        }
+        .status.opponent-turn {
+            color: #805ad5;
+        }
+        .status.game-over {
+            font-size: 2rem;
+            animation: pulse 1.5s infinite;
+        }
+        .game-list {
+            text-align: center;
+        }
+        .games {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .game-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            border-color: #4299e1;
+        }
+        .game-card h3 {
+            margin-bottom: 10px;
+            color: #2d3748;
+        }
+        .game-card p {
+            color: #718096;
+            margin-bottom: 15px;
+        }
+        .error, .success {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        .error {
+            background: #feb2b2;
+            color: #c53030;
+        }
+        .success {
+            background: #9ae6b4;
+            color: #2f855a;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎮 Крестики-Нолики</h1>
+            <p>Играйте против бота или друзей онлайн</p>
+        </header>
+        <div class="content">
+            <div id="error" class="error" style="display:none;"></div>
+            <div id="success" class="success" style="display:none;"></div>
+
+            <!-- Форма входа -->
+            <div id="loginScreen" class="screen active">
+                <h2>Вход в игру</h2>
+                <div class="form-group">
+                    <label for="loginUsername">Логин:</label>
+                    <input type="text" id="loginUsername" class="form-control" placeholder="Введите логин">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Пароль:</label>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="Введите пароль">
+                </div>
+                <div class="btn-group">
+                    <button id="loginSubmitBtn" class="btn btn-primary">Войти</button>
+                </div>
+                <p style="text-align: center;">
+                    Нет аккаунта? <button id="showRegisterBtn" class="btn-link">Зарегистрироваться</button>
+                </p>
+            </div>
+
+            <!-- Форма регистрации -->
+            <div id="registerScreen" class="screen">
+                <h2>Регистрация</h2>
+                <div class="form-group">
+                    <label for="registerUsername">Логин:</label>
+                    <input type="text" id="registerUsername" class="form-control" placeholder="Введите логин">
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Пароль:</label>
+                    <input type="password" id="registerPassword" class="form-control" placeholder="Введите пароль">
+                </div>
+                <div class="form-group">
+                    <label for="registerPasswordConfirm">Подтверждение пароля:</label>
+                    <input type="password" id="registerPasswordConfirm" class="form-control" placeholder="Повторите пароль">
+                </div>
+                <div class="btn-group">
+                    <button id="registerSubmitBtn" class="btn btn-secondary">Зарегистрироваться</button>
+                </div>
+                <p style="text-align: center;">
+                    Уже есть аккаунт? <button id="showLoginBtn" class="btn-link">Войти</button>
+                </p>
+            </div>
+
+            <!-- Меню выбора -->
+            <div id="menuScreen" class="screen">
+                <h2>Добро пожаловать!</h2>
+                <p style="text-align: center; margin-bottom: 20px;">Выберите, как хотите сыграть</p>
+                <div class="btn-group">
+                    <button id="createGameBtn" class="btn btn-primary">Создать игру</button>
+                    <button id="findGameBtn" class="btn btn-secondary">Найти игру</button>
+                </div>
+                <div class="btn-group">
+                    <button id="logoutBtn" class="btn btn-back">Выйти</button>
+                </div>
+            </div>
+
+            <!-- Форма создания игры -->
+            <div id="createGameScreen" class="screen">
+                <h2>Создать новую игру</h2>
+                <div class="form-group">
+                    <label for="opponentType">Выберите оппонента:</label>
+                    <select id="opponentType" class="form-control">
+                        <option value="computer">Компьютер (Minimax)</option>
+                        <option value="player">Другой игрок</option>
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button id="startCreateBtn" class="btn btn-primary">Начать игру</button>
+                    <button id="backToMenuBtn" class="btn btn-back">Назад в меню</button>
+                </div>
+            </div>
+
+            <!-- Список доступных игр -->
+            <div id="gameListScreen" class="screen">
+                <h2>Доступные игры</h2>
+                <p style="text-align: center; margin-bottom: 20px;">Выберите игру, чтобы присоединиться</p>
+                <div id="games" class="games"></div>
+                <div class="btn-group">
+                    <button id="refreshGamesBtn" class="btn btn-secondary">Обновить список</button>
+                    <button id="backToMenuBtn2" class="btn btn-back">Назад в меню</button>
+                </div>
+            </div>
+
+            <!-- Игровое поле -->
+            <div id="gameBoardScreen" class="screen">
+                <div id="gameInfo" style="text-align: center; margin-bottom: 10px;">
+                    <p>Игра: <span id="gameId"></span></p>
+                </div>
+                <div id="status" class="status"></div>
+                <div id="board" class="board"></div>
+                <div class="btn-group">
+                    <button id="backToMenuBtn3" class="btn btn-back">Выйти из игры</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Глобальные переменные
+        let gameId = null;
+        let currentBoard = [[0,0,0],[0,0,0],[0,0,0]];
+        let gameOver = false;
+        let currentUser = null;
+        let authCredentials = null;
+        
+        // Элементы DOM
+        const screens = {
+            login: document.getElementById('loginScreen'),
+            register: document.getElementById('registerScreen'),
+            menu: document.getElementById('menuScreen'),
+            createGame: document.getElementById('createGameScreen'),
+            gameList: document.getElementById('gameListScreen'),
+            gameBoard: document.getElementById('gameBoardScreen')
+        };
+        
+        const errorDiv = document.getElementById('error');
+        const successDiv = document.getElementById('success');
+        const statusDiv = document.getElementById('status');
+        
+        // === Функции навигации ===
+        function showScreen(screenName) {
+            console.log('showScreen called with:', screenName);
+            console.log('All screens:', screens);
+            console.log('Current screen element:', screens[screenName]);
+            console.log('Current classList before:', screens[screenName].classList);
+            
+            // Скрыть все экраны
+            Object.values(screens).forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Показать нужный экран
+            screens[screenName].classList.add('active');
+            
+            console.log('Current classList after:', screens[screenName].classList);
+            console.log('Screen visibility:', window.getComputedStyle(screens[screenName]).display);
+            
+            // Скрыть сообщения
+            hideMessages();
+        }
+        
+        function hideMessages() {
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+        }
+        
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            successDiv.style.display = 'none';
+        }
+        
+        function showSuccess(message) {
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+        }
+        
+        // === Функции авторизации ===
+        function getAuthHeaders() {
+            if (authCredentials) {
+                return {
+                    'Authorization': 'Basic ' + btoa(authCredentials.login + ':' + authCredentials.password)
+                };
+            }
+            return {};
+        }
+        
+        async function checkSavedSession() {
+            const savedUser = localStorage.getItem('ticTacToeUser');
+            const savedPassword = localStorage.getItem('ticTacToePassword');
+            
+            if (savedUser && savedPassword) {
+                try {
+                    const authHeader = 'Basic ' + btoa(savedUser + ':' + savedPassword);
+                    const response = await fetch('/auth/login', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': authHeader
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        console.log('✅ Сессия пользователя валидна, показываем меню');
+                        const data = await response.json();
+                        console.log('User ID:', data.user_id);
+                        // Обновляем authCredentials для последующих запросов
+                        authCredentials = { login: savedUser, password: savedPassword, user_id: data.user_id };
+                        showScreen('menu');
+                        return true;
+                    } else if (response.status === 401) {
+                        // Неверные учетные данные - очищаем сохраненные данные
+                        localStorage.removeItem('ticTacToeUser');
+                        localStorage.removeItem('ticTacToePassword');
+                    }
+                } catch (error) {
+                    console.error('❌ Ошибка проверки сессии:', error);
+                }
+            }
+            return false;
+        }
+        
+        async function registerUser(login, password) {
+            try {
+                const response = await fetch('/auth/signup', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ login, password })
+                });
+                
+                if (response.ok) {
+                    console.log('✅ Пользователь успешно зарегистрирован:', login);
+                    // Сохраняем пароль для последующих сессий
+                    localStorage.setItem('ticTacToePassword', password);
+                    return true;
+                } else if (response.status === 400) {
+                    // Пользователь уже существует
+                    showError('Пользователь уже существует');
+                    return false;
+                } else {
+                    const errorData = await response.json();
+                    showError(`Ошибка регистрации: ${errorData.error || response.statusText}`);
+                    return false;
+                }
+            } catch (error) {
+                console.error('❌ Сетевая ошибка при регистрации:', error);
+                showError('Ошибка подключения к серверу. Проверьте, что сервер запущен.');
+                return false;
+            }
+        }
+        
+        async function loginUser(login, password) {
+            try {
+                const authHeader = 'Basic ' + btoa(login + ':' + password);
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': authHeader
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('✅ Пользователь успешно авторизован:', login);
+                    console.log('User ID:', data.user_id);
+                    
+                    // Сохраняем учетные данные
+                    authCredentials = { login: login, password: password, user_id: data.user_id };
+                    localStorage.setItem('ticTacToeUser', login);
+                    localStorage.setItem('ticTacToePassword', password);
+                    localStorage.setItem('ticTacToeUser_id', data.user_id);
+                    return true;
+                } else if (response.status === 401) {
+                    showError('неверные данные пользователя');
+                    // Добавляем предложение зарегистрироваться
+                    const registerLink = document.createElement('button');
+                    registerLink.textContent = 'Зарегистрироваться';
+                    registerLink.className = 'btn-link';
+                    registerLink.style.marginLeft = '10px';
+                    registerLink.onclick = () => showScreen('register');
+                    errorDiv.appendChild(document.createElement('br'));
+                    errorDiv.appendChild(registerLink);
+                    return false;
+                } else {
+                    const errorData = await response.json();
+                    showError(`Ошибка авторизации: ${errorData.error || response.statusText}`);
+                    return false;
+                }
+            } catch (error) {
+                console.error('❌ Сетевая ошибка при авторизации:', error);
+                showError('Ошибка подключения к серверу. Проверьте, что сервер запущен.');
+                return false;
+            }
+        }
+        
+        // === Инициализация ===
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Показываем форму входа
+            showScreen('login');
+            
+            // Проверяем сохраненную сессию
+            const sessionValid = await checkSavedSession();
+            if (!sessionValid) {
+                showScreen('login');
+            }
+            
+            setupEventListeners();
+        });
+        
+        function setupEventListeners() {
+            // Переключение между формами
+            document.getElementById('showRegisterBtn').addEventListener('click', () => {
+                showScreen('register');
+            });
+            
+            document.getElementById('showLoginBtn').addEventListener('click', () => {
+                showScreen('login');
+            });
+            
+            // Регистрация
+            document.getElementById('registerSubmitBtn').addEventListener('click', async () => {
+                const login = document.getElementById('registerUsername').value.trim();
+                const password = document.getElementById('registerPassword').value;
+                const confirmPassword = document.getElementById('registerPasswordConfirm').value;
+                
+                if (!login || !password) {
+                    showError('Пожалуйста, заполните все поля');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    showError('Пароли не совпадают');
+                    return;
+                }
+                
+                const success = await registerUser(login, password);
+                if (success) {
+                    showSuccess('Регистрация успешна! Теперь вы можете войти.');
+                    setTimeout(() => {
+                        showScreen('login');
+                    }, 2000);
+                }
+            });
+            
+            // Вход
+            document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
+                const login = document.getElementById('loginUsername').value.trim();
+                const password = document.getElementById('loginPassword').value;
+                
+                if (!login || !password) {
+                    showError('Пожалуйста, заполните все поля');
+                    return;
+                }
+                
+                const success = await loginUser(login, password);
+                if (success) {
+                    showSuccess('Вход выполнен успешно!');
+                    showScreen('menu');
+                }
+            });
+            
+            // Выход
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                localStorage.removeItem('ticTacToeUser');
+                localStorage.removeItem('ticTacToePassword');
+                authCredentials = null;
+                showScreen('login');
+                showSuccess('Вы вышли из системы');
+            });
+            
+            // Кнопки меню
+            document.getElementById('createGameBtn').addEventListener('click', () => {
+                showScreen('createGame');
+            });
+            
+            document.getElementById('findGameBtn').addEventListener('click', () => {
+                showScreen('gameList');
+                fetchAvailableGames();
+            });
+            
+            // Кнопки "Назад"
+            document.getElementById('backToMenuBtn').addEventListener('click', () => {
+                showScreen('menu');
+            });
+            
+            document.getElementById('backToMenuBtn2').addEventListener('click', () => {
+                showScreen('menu');
+            });
+            
+            document.getElementById('backToMenuBtn3').addEventListener('click', () => {
+                if (confirm('Вы уверены, что хотите выйти из игры?')) {
+                    showScreen('menu');
+                    gameId = null;
+                    currentBoard = [[0,0,0],[0,0,0]];
+                    gameOver = false;
+                }
+            });
+            
+            // Создание игры
+            document.getElementById('startCreateBtn').addEventListener('click', startNewGame);
+            
+            // Обновление списка игр
+            document.getElementById('refreshGamesBtn').addEventListener('click', fetchAvailableGames);
+        }
+        
+        async function startNewGame() {
+            const opponentType = document.getElementById('opponentType').value;
+            
+            try {
+                console.log('startNewGame called with opponentType:', opponentType);
+                
+                statusDiv.textContent = 'Создание новой игры...';
+                
+                const response = await fetch('/game', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...getAuthHeaders()
+                    },
+                    body: JSON.stringify({ opponent: opponentType })
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        showError('Неавторизованный доступ. Пожалуйста, войдите снова.');
+                        showScreen('login');
+                        return;
+                    }
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                gameId = data.game_id;
+                document.getElementById('gameId').textContent = gameId;
+                
+                // Получаем состояние игры, чтобы получить актуальную доску
+                const gameStateResponse = await fetch(`/game/${gameId}`, {
+                    headers: getAuthHeaders()
+                });
+                if (!gameStateResponse.ok) {
+                    throw new Error(`Ошибка получения состояния игры: ${gameStateResponse.status}`);
+                }
+                const gameState = await gameStateResponse.json();
+                
+                currentBoard = gameState.board;
+                gameOver = false;
+                
+                // Показываем экран игрового поля только после успешного создания игры
+                showScreen('gameBoard');
+                console.log('Screen switched to gameBoard');
+                console.log('gameBoardScreen element:', screens['gameBoard']);
+                console.log('gameBoardScreen classList:', screens['gameBoard'].classList);
+                
+                console.log('Calling renderBoard()...');
+                renderBoard();
+                console.log('renderBoard() completed');
+                
+                // Для обоих типов оппонента (компьютер и игрок) сразу разрешаем ходы игроку 1
+                statusDiv.textContent = 'Ваш ход (X)';
+                statusDiv.className = 'status your-turn';
+                enableBoard();
+                startGameLoop();
+                
+                showSuccess('Игра создана успешно!');
+            } catch (error) {
+                console.error('Error in startNewGame:', error);
+                showError(`Ошибка создания игры: ${error.message}`);
+                // Не переключаем экран на menu в случае ошибки, так как пользователь уже находится на createGame
+                // showScreen('menu');
+            }
+        }
+        
+        async function fetchAvailableGames() {
+            try {
+                const gamesDiv = document.getElementById('games');
+                gamesDiv.innerHTML = '<p>Загрузка...</p>';
+                
+                const response = await fetch('/game', {
+                    headers: getAuthHeaders()
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        showError('Неавторизованный доступ. Пожалуйста, войдите снова.');
+                        showScreen('login');
+                        return;
+                    }
+                    throw new Error(`Ошибка загрузки игр: ${response.status}`);
+                }
+                
+                const games = await response.json();
+                gamesDiv.innerHTML = '';
+                
+                if (games.length === 0) {
+                    gamesDiv.innerHTML = '<p>Нет доступных игр. Создайте свою!</p>';
+                    return;
+                }
+                
+                games.forEach(game => {
+                    const gameCard = document.createElement('div');
+                    gameCard.className = 'game-card';
+                    gameCard.innerHTML = `
+                        <h3>Игра #${game.game_id.substr(0, 8)}</h3>
+                        <p>Создатель: ${game.player1_id}</p>
+                        <p>Создана: ${new Date(game.created_at).toLocaleString()}</p>
+                    `;
+                    
+                    gameCard.addEventListener('click', () => {
+                        // Проверяем, является ли пользователь создателем игры (player1)
+                        const currentUserId = authCredentials?.login;
+                        const isPlayer1 = currentUserId === game.player1_id;
+                        
+                        if (isPlayer1) {
+                            // Если пользователь создатель игры, сразу заходим в неё
+                            enterGame(game.game_id);
+                        } else {
+                            // Иначе присоединяемся к игре
+                            joinGame(game.game_id);
+                        }
+                    });
+                    
+                    gamesDiv.appendChild(gameCard);
+                });
+                
+            } catch (error) {
+                console.error('Ошибка:', error);
+                document.getElementById('games').innerHTML = `<p>Ошибка: ${error.message}</p>`;
+            }
+        }
+        
+        async function enterGame(gameId) {
+            try {
+                showScreen('gameBoard');
+                statusDiv.textContent = 'Загрузка игры...';
+                
+                const response = await fetch(`/game/${gameId}`, {
+                    headers: getAuthHeaders()
+                });
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        showError('Неавторизованный доступ. Пожалуйста, войдите снова.');
+                        showScreen('login');
+                        return;
+                    }
+                    throw new Error(`Ошибка получения игры: ${response.status}`);
+                }
+                
+                const gameState = await response.json();
+                document.getElementById('gameId').textContent = gameId;
+                
+                currentBoard = gameState.board;
+                gameOver = false;
+                renderBoard();
+                
+                // Определяем, чей ход
+                const currentUserId = authCredentials?.login;
+                
+                if (gameState.current_turn === null) {
+                    // Ход компьютера
+                    statusDiv.textContent = 'Ход компьютера...';
+                    statusDiv.className = 'status opponent-turn';
+                    disableBoard();
+                } else if (gameState.current_turn === currentUserId) {
+                    // Наш ход
+                    statusDiv.textContent = 'Ваш ход (X)';
+                    statusDiv.className = 'status your-turn';
+                    enableBoard();
+                } else {
+                    // Ход противника
+                    statusDiv.textContent = 'Ход противника...';
+                    statusDiv.className = 'status opponent-turn';
+                    disableBoard();
+                }
+                
+                showSuccess('Вы вошли в игру!');
+                startGameLoop();
+            } catch (error) {
+                console.error('Ошибка входа в игру:', error);
+                showError(`Ошибка входа в игру: ${error.message}`);
+                showScreen('menu');
+            }
+        }
+        
+        async function joinGame(gameId) {
+            try {
+                showScreen('gameBoard');
+                statusDiv.textContent = 'Присоединение к игре...';
+                
+                const response = await fetch(`/game/${gameId}/join`, {
+                    method: 'POST',
+                    headers: {
+                        ...getAuthHeaders()
+                    }
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        showError('Неавторизованный доступ. Пожалуйста, войдите снова.');
+                        showScreen('login');
+                        return;
+                    }
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                document.getElementById('gameId').textContent = gameId;
+                
+                // Получаем актуальное состояние игры после присоединения
+                const gameStateResponse = await fetch(`/game/${gameId}`, {
+                    headers: getAuthHeaders()
+                });
+                if (!gameStateResponse.ok) {
+                    throw new Error(`Ошибка получения состояния игры: ${gameStateResponse.status}`);
+                }
+                const gameState = await gameStateResponse.json();
+                
+                currentBoard = gameState.board;
+                gameOver = false;
+                renderBoard();
+                
+                // Определяем, кто мы (игрок 1 или игрок 2)
+                const currentUserId = authCredentials?.login;
+                const isPlayer1 = currentUserId === gameState.player1_id;
+                const isPlayer2 = gameState.player2_id && currentUserId === gameState.player2_id;
+                
+                // Определяем символ (X для игрока 1, O для игрока 2)
+                const mySymbol = isPlayer1 ? 'X' : (isPlayer2 ? 'O' : 'X');
+                
+                // Определяем, чей ход
+                let expectedStatus = '';
+                let isUsersTurn = false;
+                
+                if (gameState.current_turn === null) {
+                    // Ход компьютера
+                    expectedStatus = 'Ход компьютера...';
+                    statusDiv.className = 'status opponent-turn';
+                    disableBoard();
+                } else if (gameState.current_turn === currentUserId) {
+                    // Наш ход
+                    expectedStatus = `Ваш ход (${mySymbol})`;
+                    statusDiv.className = 'status your-turn';
+                    isUsersTurn = true;
+                    enableBoard();
+                } else {
+                    // Ход противника
+                    const opponentSymbol = isPlayer1 ? 'O' : 'X';
+                    expectedStatus = `Ход противника (${opponentSymbol})`;
+                    statusDiv.className = 'status opponent-turn';
+                    disableBoard();
+                }
+                
+                statusDiv.textContent = expectedStatus;
+                
+                showSuccess('Вы успешно присоединились к игре!');
+                startGameLoop();
+            } catch (error) {
+                console.error('Ошибка присоединения:', error);
+                showError(`Ошибка присоединения: ${error.message}`);
+                showScreen('gameList');
+            }
+        }
+        
+        function waitForPlayer() {
+            const checkInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/game/${gameId}`, {
+                        headers: getAuthHeaders()
+                    });
+                    
+                    if (response.ok) {
+                        const gameData = await response.json();
+                        
+                        // Если игра больше не в статусе ожидания, значит второй игрок присоединился
+                        if (gameData.status !== 'WAITING') {
+                            clearInterval(checkInterval);
+                            statusDiv.textContent = 'Игра началась! Ваш ход (X)';
+                            statusDiv.className = 'status your-turn';
+                            enableBoard();
+                            startGameLoop();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Ошибка проверки состояния игры:', error);
+                }
+            }, 2000);
+        }
+        
+        function startGameLoop() {
+            const gameLoop = setInterval(async () => {
+                if (!gameId || gameOver) {
+                    clearInterval(gameLoop);
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`/game/${gameId}`, {
+                        headers: getAuthHeaders()
+                    });
+                    
+                    if (response.ok) {
+                        const gameData = await response.json();
+                        
+                        // Обновляем доску только если состояние изменилось
+                        if (JSON.stringify(currentBoard) !== JSON.stringify(gameData.board)) {
+                            currentBoard = gameData.board;
+                            renderBoard();
+                        }
+                        
+                        // Обновляем статус
+                        updateStatus(gameData);
+                        
+                        // Проверяем окончание игры
+                        if (gameData.status === 'VICTORY' || gameData.status === 'DRAW') {
+                            gameOver = true;
+                            clearInterval(gameLoop);
+                            disableBoard();
+                        }
+                        
+                        // Проверяем, чей ход
+                        // current_turn === null означает, что ход компьютера
+                        const currentPlayer = gameData.current_turn === null ? 'computer' : gameData.current_turn;
+                        const isUsersTurn = currentPlayer === 'computer' 
+                        ? false // Компьютер ходит, пользователь не должен кликать
+                        : (currentPlayer === authCredentials?.login); // Проверяем, чей ход
+                        if (!isUsersTurn) {
+                            statusDiv.textContent = 'Ход противника...';
+                            statusDiv.className = 'status opponent-turn';
+                            disableBoard();
+                        } else if (!gameOver) {
+                            statusDiv.textContent = 'Ваш ход';
+                            statusDiv.className = 'status your-turn';
+                            enableBoard();
+                        }
+                        
+                    } else if (response.status === 404) {
+                        clearInterval(gameLoop);
+                        showError('Игра завершена или не существует.');
+                        showScreen('menu');
+                    }
+                } catch (error) {
+                    console.error('Ошибка в gameLoop:', error);
+                }
+            }, 1500);
+        }
+        
+        function updateStatus(gameData) {
+            if (gameData.status === 'VICTORY') {
+                if (gameData.winner === 1) {
+                    statusDiv.textContent = 'Вы выиграли! 🎉';
+                } else if (gameData.winner === 2) {
+                    statusDiv.textContent = 'Вы проиграли! 😔';
+                }
+                statusDiv.className = 'status game-over';
+            } else if (gameData.status === 'DRAW') {
+                statusDiv.textContent = 'Ничья! 🤝';
+                statusDiv.className = 'status game-over';
+            }
+        }
+        
+        function renderBoard() {
+            const boardDiv = document.getElementById('board');
+            boardDiv.innerHTML = '';
+            
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    if (currentBoard[i][j] !== 0) {
+                        cell.classList.add('filled');
+                        cell.classList.add(currentBoard[i][j] === 1 ? 'x' : 'o');
+                        cell.textContent = currentBoard[i][j] === 1 ? 'X' : 'O';
+                    }
+                    
+                    if (!gameOver && currentBoard[i][j] === 0) {
+                        cell.onclick = () => makeMove(i, j);
+                    }
+                    
+                    boardDiv.appendChild(cell);
+                }
+            }
+        }
+        
+        function disableBoard() {
+            const cells = document.querySelectorAll('.cell:not(.filled)');
+            cells.forEach(cell => {
+                cell.onclick = null;
+                cell.style.cursor = 'not-allowed';
+            });
+        }
+        
+        function enableBoard() {
+            const cells = document.querySelectorAll('.cell:not(.filled)');
+            cells.forEach(cell => {
+                cell.style.cursor = 'pointer';
+            });
+        }
+        
+        async function makeMove(row, col) {
+            if (gameOver) return;
+            
+            // Проверяем, что ячейка пустая
+            if (currentBoard[row][col] !== 0) return;
+            
+            try {
+                // Получаем информацию об игре, чтобы определить, чей ход и кто мы
+                const response = await fetch(`/game/${gameId}`, {
+                    headers: getAuthHeaders()
+                });
+                if (!response.ok) {
+                    throw new Error(`Ошибка получения состояния игры: ${response.status}`);
+                }
+                const gameData = await response.json();
+                
+                // Проверяем, чей ход
+                const currentUserId = authCredentials?.login;
+                if (!currentUserId) {
+                    console.error('User ID not found in auth credentials');
+                    return;
+                }
+                
+                // Если current_turn не null и не равен currentUserId, то это не наш ход
+                if (gameData.current_turn !== null && gameData.current_turn !== currentUserId) {
+                    console.log('Not your turn:', gameData.current_turn, 'vs', currentUserId);
+                    showError('Сейчас не ваш ход');
+                    return;
+                }
+                
+                statusDiv.textContent = 'Отправка хода...';
+                
+                const playTurnResponse = await fetch(`/game/${gameId}/play_turn`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...getAuthHeaders()
+                    },
+                    
+                    body: JSON.stringify({ position: row * 3 + col })
+                });
+                
+                if (!playTurnResponse.ok) {
+                    if (playTurnResponse.status === 401) {
+                        showError('Неавторизованный доступ. Пожалуйста, войдите снова.');
+                        showScreen('login');
+                        return;
+                    }
+                    const errorData = await playTurnResponse.json();
+                    throw new Error(errorData.error || `Ошибка сервера: ${playTurnResponse.status}`);
+                }
+                
+                // Получаем обновленное состояние игры после хода
+                const gameResponse = await playTurnResponse.json();
+                currentBoard = gameResponse.board;
+                renderBoard();
+                
+                // Обновляем статус игры
+                if (gameResponse.status === 'VICTORY') {
+                    if (gameResponse.winner === 1) {
+                        statusDiv.textContent = 'Вы выиграли! 🎉';
+                    } else if (gameResponse.winner === 2) {
+                        statusDiv.textContent = 'Вы проиграли! 😔';
+                    }
+                    statusDiv.className = 'status game-over';
+                    gameOver = true;
+                    disableBoard();
+                } else if (gameResponse.status === 'DRAW') {
+                    statusDiv.textContent = 'Ничья! 🤝';
+                    statusDiv.className = 'status game-over';
+                    gameOver = true;
+                    disableBoard();
+                } else {
+                    // Игра продолжается
+                    statusDiv.textContent = 'Ход отправлен. Ожидание ответа...';
+                }
+                
+                // Если игра с компьютером, ход переходит к компьютеру
+                if (gameResponse.player2_id === '00000000-0000-0000-0000-000000000001' && gameResponse.current_turn === null) {
+                    statusDiv.textContent = 'Ход компьютера...';
+                    statusDiv.className = 'status opponent-turn';
+                    disableBoard();
+                }
+            } catch (error) {
+                showError(`Ошибка хода: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

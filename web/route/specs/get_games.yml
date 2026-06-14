@@ -1,0 +1,32 @@
+get:
+  tags:
+    - Game
+  summary: Get available games
+  description: Retrieves a list of games that are currently in the 'waiting' state and can be joined by other players.
+  responses:
+    200:
+      description: A list of available games
+      schema:
+        type: array
+        items:
+          type: object
+          properties:
+            game_id:
+              type: string
+              format: uuid
+              example: "a1b2c3d4-e5f6-7890-g1h2-i3j4k5l6m7n8"
+            player1:
+              type: string
+              example: "Player One"
+            created_at:
+              type: string
+              format: date-time
+              example: "2026-05-19T10:00:00Z"
+    500:
+      description: Internal server error
+      schema:
+        type: object
+        properties:
+          error:
+            type: string
+            example: "Internal server error"
